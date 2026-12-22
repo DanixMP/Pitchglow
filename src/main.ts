@@ -13,6 +13,7 @@ import { mountFxPanel } from './ui/panels/fx-panel';
 import { mountTempoPanel } from './ui/panels/tempo-panel';
 import { mountNotePanel } from './ui/panels/note-panel';
 import { mountKeysPanel } from './ui/panels/keys-panel';
+import { mountInstruments } from './ui/panels/instruments';
 import { mountModebar } from './ui/panels/modebar';
 import { mountAbout } from './ui/panels/about';
 import { mountHeader } from './ui/panels/header';
@@ -54,6 +55,7 @@ mountFxPanel(store, session);
 mountTempoPanel(store, session);
 mountNotePanel(store, session, roll);
 mountKeysPanel(store, session, roll);
+mountInstruments(store, session, roll);
 const transport = mountTransport(store, session, roll, captions);
 const readout = mountReadout(store, roll, session.player);
 mountOnboarding(store, captions);
@@ -104,6 +106,7 @@ store.watch(
 // L loop on/off, M click on/off, Q align the selected take to the beat (songs), N edit notes
 // (then ↑/↓ pitch, ←/→ next note, Delete reset, Esc done).
 document.addEventListener('keydown', (e) => {
+  if (e.defaultPrevented) return;
   // A pop-up (About, a confirmation) has the keyboard: no studio shortcuts behind it.
   if (document.querySelector('dialog[open]')) return;
   if (e.target instanceof HTMLSelectElement) return;

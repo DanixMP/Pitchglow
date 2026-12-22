@@ -114,6 +114,20 @@ non-destructive, can be undone, and is heard straight away while the song plays 
   <img src="docs/screenshots/note-editing.png" alt="Note editing: sung notes as blobs on the piano roll, one moved up a semitone and selected" width="760" />
 </p>
 
+### Play and record instruments
+
+Choose **Piano**, **Guitar** or **Bass** below the roll. These sounds are synthesized locally and work
+without a microphone. Play the on-screen keys, the keyboard at the left of the roll, or connect a MIDI
+keyboard with **MIDI**. On a computer use **A S D F G H J K** for white keys and **W E T Y U** for
+black keys. Collapse **Instruments** to restore the usual A and T shortcuts.
+
+Use **− / +** to change octave. Choose **Major chord** or **Minor chord** to play a triad with one key.
+Guitar strums the notes in sequence. To layer a part, press **Record part** and play. Capture begins
+on the first note at the current playhead. To play along, start song playback before your first note.
+Press **Save part** or let it save automatically at three minutes. Each part becomes a separate audio
+track with its own mixer controls and appears on the roll, in the mix, in stems and in saved songs.
+With no song open, PitchGlow creates one and includes the open vocal take, if any.
+
 ### 🎹 Play the harmony
 
 Switch the Harmony section to **Keys** and hold notes, either on the keyboard at the left of the roll
@@ -239,8 +253,9 @@ npm run dev:lan
 ## How to use it
 
 1. **Listen** shows your pitch line live; **Record** also saves a take.
-2. Turn on **Auto-tune**, pick a key and scale, and set the retune speed. Press Play to hear the tuned take,
-   and switch **Original ↔ Processed** to compare.
+2. Turn on **Auto-tune**, pick a key and scale, and try **Natural**, **Smooth**, **Pop** or **Hard**.
+   **Strength** sets how far the pitch moves toward a note. **Retune speed** sets how quickly it moves.
+   Press Play and switch **Original ↔ Processed** to compare.
 3. Add **Harmony** voices, or turn on **Hear myself** (with headphones) to hear it all while you sing.
 4. Make a **song**: *Import* a beat (or drop an audio file anywhere), accept the detected key, then
    **Record** to add vocal tracks over it.

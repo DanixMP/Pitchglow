@@ -11,6 +11,12 @@ import { $ } from '../dom';
 import { Knob } from '../knob';
 
 const VOICE_ORDER = Object.keys(HARMONY_VOICES) as HarmonyVoice[];
+const PRESETS = [
+  { name: 'Natural', retuneMs: 150, strength: 0.55 },
+  { name: 'Smooth', retuneMs: 80, strength: 0.8 },
+  { name: 'Pop', retuneMs: 50, strength: 1 },
+  { name: 'Hard', retuneMs: 0, strength: 1 },
+];
 
 export function mountTuningPanel(store: AppStore, captions: Captions): void {
   const tuningSection = $('tuning-panel');
@@ -19,12 +25,30 @@ export function mountTuningPanel(store: AppStore, captions: Captions): void {
   const tuneKey = $<HTMLSelectElement>('tune-key');
   const tuneScale = $<HTMLSelectElement>('tune-scale');
   const retuneValue = $('retune-value');
+  const strength = $<HTMLInputElement>('tune-strength');
+  const strengthValue = $('tune-strength-value');
   const harmonyVoices = $('harmony-voices');
   const harmonyMix = $<HTMLInputElement>('harmony-mix');
   const harmonyMixValue = $('harmony-mix-value');
 
   const update = (patch: Partial<TuningPrefs>) => store.set((s) => ({ tuning: { ...s.tuning, ...patch } }));
   let retuneCaptionTimer = 0;
+
+  const presets = PRESETS.map(({ name, retuneMs, strength }) => {
+    const button = document.createElement('button');
+    button.className = 'chip';
+    button.type = 'button';
+    button.textContent = name;
+    button.title = `${retuneMs} ms · ${Math.round(strength * 100)}% correction`;
+    button.addEventListener('click', () => {
+      window.clearTimeout(retuneCaptionTimer);
+      update({ retuneMs, strength });
+      captions.show(`${name} · ${button.title}`);
+    });
+    $('tune-presets').append(button);
+    return { button, retuneMs, strength };
+  });
+  strength.addEventListener('input', () => update({ strength: Number(strength.value) / 100 }));
 
   for (let pc = 0; pc < 12; pc++) tuneKey.add(new Option(pitchClassName(pc), String(pc)));
   for (const [type, { label }] of Object.entries(SCALE_TYPES)) tuneScale.add(new Option(label, type));
@@ -90,6 +114,13 @@ export function mountTuningPanel(store: AppStore, captions: Captions): void {
       tuneScale.value = t.type;
       tuneScale.disabled = !t.enabled;
       knob.value = t.retuneMs;
+      strength.value = String(Math.round((t.strength ?? 1) * 100));
+      strength.disabled = !t.enabled;
+      strengthValue.textContent = strength.value + '%';
+      for (const p of presets) {
+        p.button.disabled = !t.enabled;
+        p.button.setAttribute('aria-pressed', String(p.retuneMs === t.retuneMs && p.strength === (t.strength ?? 1)));
+      }
       retuneValue.textContent = `${t.retuneMs} ms`;
       retuneValue.classList.toggle('is-zero', t.retuneMs === 0);
       for (const chip of harmonyChips) {

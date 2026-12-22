@@ -1,9 +1,10 @@
 // Projects & tracks (Roadmap v2, Phase 8). Pure data + helpers, no DOM or Web Audio.
 //
-// A project is a song: one optional instrumental (Phase 9) plus any number of vocal tracks. Each
+// A project is a song: one optional imported beat plus recorded instruments and vocal tracks. Each
 // vocal track points at a take in the library and carries its own mix and processing settings.
 
 import type { KeyEvent, Voicing } from '../dsp/keys';
+import type { Instrument, InstrumentNote } from '../dsp/instruments';
 import type { NoteEdit } from '../dsp/note-edit';
 import type { Scale } from '../dsp/scales';
 import type { SongFx, TrackFx } from './fx';
@@ -24,6 +25,8 @@ export interface Track {
   takeId: string | null;
   /** Imported audio file (instrumental tracks, Phase 9). */
   assetId: string | null;
+  /** A played instrument has a WAV asset plus timed notes for the piano roll. */
+  part?: { sound: Instrument; notes: InstrumentNote[] };
   gainDb: number;
   /** -1 (left) .. 1 (right); used from Phase 10. */
   pan: number;
@@ -148,12 +151,12 @@ export function createInstrumentalTrack(asset: { id: string; name: string }, id 
 }
 
 export function instrumentalOf(p: Project): Track | null {
-  return p.tracks.find((t) => t.kind === 'instrumental') ?? null;
+  return p.tracks.find((t) => t.kind === 'instrumental' && !t.part) ?? null;
 }
 
 /** Puts the instrumental first (replacing any previous one), keeping the vocals' order. */
 export function withInstrumental(p: Project, track: Track, now = Date.now()): Project {
-  return { ...p, updatedAt: now, tracks: [track, ...p.tracks.filter((t) => t.kind !== 'instrumental')] };
+  return { ...p, updatedAt: now, tracks: [track, ...p.tracks.filter((t) => t.kind !== 'instrumental' || t.part)] };
 }
 
 /** Sets the song key and switches every vocal track's auto-tune on, in that key. */
@@ -219,7 +222,7 @@ export function withoutTake(projects: readonly Project[], takeId: string, now = 
 
 /** Semitones a track is heard transposed by: its own pitch offset plus the song's key shift. */
 export function trackSemitones(t: Track, p: Project): number {
-  return t.kind === 'vocal' ? t.pitch + p.keyShift : p.keyShift;
+  return t.kind === 'vocal' || t.part ? t.pitch + p.keyShift : p.keyShift;
 }
 
 /** A scale moved by a number of semitones (the auto-tune scale follows the key shift). */

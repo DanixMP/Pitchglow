@@ -3,7 +3,6 @@
 import { INTRO_CAPTIONS } from '../../app/explain';
 import type { Session } from '../../app/session';
 import { openProject, type AppStore } from '../../app/state';
-import { instrumentalOf } from '../../project/model';
 import type { Captions } from '../captions';
 import { $ } from '../dom';
 
@@ -29,7 +28,7 @@ export function mountLiveControls(store: AppStore, session: Session, captions: C
       await session.startLive(true);
       explainIntro();
       const song = openProject(store.get());
-      if (song && instrumentalOf(song) && !headphonesHintShown) {
+      if (song?.tracks.some((t) => t.kind === 'instrumental') && !headphonesHintShown) {
         headphonesHintShown = true;
         captions.show('Headphones on, so the beat stays out of your vocal take.');
       }

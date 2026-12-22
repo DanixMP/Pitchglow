@@ -4,6 +4,7 @@
 // (0:04 "On auto-tune"), and lanes/keys outside the chosen scale are greyed out (1:12 "Only C major").
 
 import type { PitchFrame } from '../audio/pitch-tracker';
+import type { InstrumentNote } from '../dsp/instruments';
 import { PitchCorrector, correctTrack, type Correction, type TuneSettings } from '../dsp/autotune';
 import { isBlackKey, octaveOf, pitchClass, pitchClassName } from '../dsp/notes';
 import { harmonyNote } from '../dsp/harmony';
@@ -110,6 +111,16 @@ export class PianoRoll {
   /** Play-the-keys (Phase 19): the keyboard is playable, the held keys, and pointers holding keys. */
   private keysPlayable = false;
   private held = new Set<number>();
+  private playingKeys: readonly number[] = [];
+  private partNotes: readonly InstrumentNote[] = [];
+
+  setInstrumentKeys(keys: readonly number[]): void {
+    this.playingKeys = keys;
+  }
+
+  setInstrumentParts(notes: readonly InstrumentNote[]): void {
+    this.partNotes = notes;
+  }
   private keyPointers = new Map<number, number>();
   /** A key of the on-screen keyboard was pressed or released (keys playable only). */
   onKeyPress: ((midi: number, down: boolean) => void) | null = null;
@@ -277,9 +288,14 @@ export class PianoRoll {
     this.renderedAt = now;
 
     const head = this.frameAt(now);
-    this.updateView(head ? this.displayMidi(head) : null, dt);
+    const sounding = [...this.playingKeys];
+    for (const n of this.partNotes) {
+      if (n.start <= now && now < n.start + n.duration) sounding.push(n.midi);
+    }
+    this.updateView((head && this.displayMidi(head)) ?? sounding[0] ?? null, dt);
     const leadNote = head ? this.litNote(head) : null;
-    this.updateLit(leadNote === null ? [] : [leadNote, ...head!.harmony], dt);
+    if (leadNote !== null) sounding.push(leadNote, ...head!.harmony);
+    this.updateLit(sounding, dt);
 
     const { ctx, width: w, height: h, dpr } = this;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -290,6 +306,7 @@ export class PianoRoll {
     const layout = this.layout();
     this.drawLanes(layout);
     if (this.grid) this.drawGrid(layout, now, this.grid);
+    this.drawInstruments(layout, now);
     this.drawPlayhead(layout);
     if (this.notes) this.drawNotes(layout, now, this.notes);
     this.drawLines(layout, now);
@@ -593,6 +610,24 @@ export class PianoRoll {
       ctx.fillStyle = theme.laneSeparator;
       ctx.fillRect(L.keyW, top, L.w - L.keyW, 1);
     }
+  }
+
+  private drawInstruments(L: Layout, now: number): void {
+    if (!this.partNotes.length && !this.playingKeys.length) return;
+    const { ctx } = this;
+    const bar = (midi: number, x: number, end: number, alpha: number) => {
+      const left = Math.max(L.keyW, x);
+      if (end <= left || left > L.w || midi < L.lowNote || midi > L.highNote) return;
+      ctx.fillStyle = litColor(midi, alpha);
+      ctx.beginPath();
+      ctx.roundRect(left, L.yOf(midi) - 2, Math.max(3, end - left), 4, 2);
+      ctx.fill();
+    };
+    for (const n of this.partNotes) {
+      const x = L.playheadX + (n.start - now) * L.pxPerSec;
+      bar(n.midi, x, x + n.duration * L.pxPerSec, 0.8);
+    }
+    for (const midi of this.playingKeys) bar(midi, L.keyW, L.playheadX, 1);
   }
 
   /** Beat lines (faint) and bar lines with their numbers, scrolling with the line. */
@@ -924,6 +959,7 @@ export class PianoRoll {
       ['SCALE', scaleName(t.scale).toUpperCase()],
       ['RETUNE', `${Math.round(t.retuneMs)} ms`],
     ];
+    if (t.strength !== undefined) parts.push(['STRENGTH', `${Math.round(t.strength * 100)}%`]);
     const voices = t.harmony?.voices.length ?? 0;
     if (voices) parts.push(['HARMONY', `+${voices}`]);
     const labelFont = `600 9px ${FONT}`;

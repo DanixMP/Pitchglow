@@ -98,6 +98,7 @@ export function mountTracksPanel(store: AppStore, session: Session): { tick(dt: 
     color.className = 'track-color';
     if (instrumental) color.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg>';
     else color.style.background = `hsl(${track.hue} 70% 62%)`;
+    if (track.part) color.style.color = `hsl(${track.hue} 78% 68%)`;
 
     const name = nameInput(track.name, 'Track name', (v) => session.updateTrackMix(track.id, { name: v }));
     name.classList.add('track-name');

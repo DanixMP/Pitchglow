@@ -9,6 +9,7 @@ export interface TuningPrefs {
   root: number;
   type: ScaleType;
   retuneMs: number;
+  strength?: number;
   harmony: HarmonyVoice[];
   /** Harmony voice level, 0..1. */
   harmonyMix: number;
@@ -19,6 +20,7 @@ export const DEFAULT_TUNING: TuningPrefs = {
   root: 0,
   type: 'chromatic',
   retuneMs: 50,
+  strength: 1,
   harmony: [],
   harmonyMix: 0.6,
 };
@@ -35,6 +37,7 @@ export function loadTuning(): TuningPrefs {
       type: raw.type && raw.type in SCALE_TYPES ? raw.type : DEFAULT_TUNING.type,
       retuneMs:
         typeof raw.retuneMs === 'number' && raw.retuneMs >= 0 && raw.retuneMs <= 400 ? raw.retuneMs : DEFAULT_TUNING.retuneMs,
+      strength: typeof raw.strength === 'number' && raw.strength >= 0 && raw.strength <= 1 ? raw.strength : 1,
       harmony: Array.isArray(raw.harmony) ? raw.harmony.filter((v): v is HarmonyVoice => v in HARMONY_VOICES) : [],
       harmonyMix:
         typeof raw.harmonyMix === 'number' && raw.harmonyMix >= 0 && raw.harmonyMix <= 1 ? raw.harmonyMix : DEFAULT_TUNING.harmonyMix,
