@@ -12,6 +12,7 @@ import type { AppState } from './state';
 export function tuneSettingsOf(tuning: TuningPrefs): TuneSettings | null {
   if (!tuning.enabled) return null;
   const settings: TuneSettings = { scale: { root: tuning.root, type: tuning.type }, retuneMs: tuning.retuneMs };
+  if (typeof tuning.strength === 'number' && tuning.strength >= 0 && tuning.strength < 1) settings.strength = tuning.strength;
   if (tuning.harmony.length) settings.harmony = { voices: [...tuning.harmony], mix: tuning.harmonyMix };
   return settings;
 }

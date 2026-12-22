@@ -871,6 +871,16 @@ body {
   color: var(--muted);
 }
 
+#tune-presets {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+#tune-presets .chip {
+  padding: 7px 1px;
+  font-size: 12px;
+}
+
 .retune {
   display: flex;
   align-items: center;
@@ -3102,4 +3112,191 @@ body[data-workspace='fun'] #harmony-panel .chip {
   .how-flow {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* Playable instruments below the piano roll */
+.instruments {
+  container-type: inline-size;
+  flex: none;
+  margin: 10px 14px 0;
+  padding: 7px 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.instrument-head, .instrument-tools, .instrument-footer, .octave, #instrument-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.instrument-head, .instrument-footer {
+  justify-content: space-between;
+}
+
+#instrument-toggle, .octave button {
+  background: none;
+  border: none;
+  color: var(--fg);
+  font: 600 13px var(--font);
+  padding: 6px 3px;
+}
+
+#instrument-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: var(--accent);
+}
+
+#instrument-toggle::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: translateY(-2px) rotate(45deg);
+}
+
+#instrument-toggle[aria-expanded=true]::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+#instrument-sounds .is-on {
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: var(--glow-accent);
+}
+
+.instrument-tools {
+  margin: 8px 0 10px;
+  flex-wrap: wrap;
+}
+
+.octave {
+  background: var(--surface-2);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 1px;
+}
+
+.octave button {
+  width: 30px;
+  font-size: 16px;
+  line-height: 18px;
+}
+
+.octave button:disabled {
+  opacity: 0.3;
+}
+
+#part-record {
+  margin-left: auto;
+  color: var(--fg);
+}
+
+#part-record::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--record);
+  margin-right: 6px;
+}
+
+#part-record.is-recording {
+  background: var(--record);
+  border-color: var(--record);
+  color: var(--bg);
+}
+
+#part-record.is-recording::before {
+  border-radius: 1px;
+  background: currentColor;
+}
+
+#instrument-keys {
+  position: relative;
+  display: flex;
+  height: clamp(82px, 11vh, 124px);
+  gap: 2px;
+  touch-action: none;
+  user-select: none;
+}
+
+#instrument-keys button {
+  display: flex;
+  position: relative;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  flex-direction: column;
+  border: 0;
+  border-radius: 4px 4px 7px 7px;
+  padding: 0 0 7px;
+  background: linear-gradient(#c5c6cb, #faf9f7 68%);
+  color: #55565e;
+  font: 700 12px var(--font);
+  box-shadow: inset 0 -4px 0 #bcbcc2;
+}
+
+#instrument-keys button:not(.sharp)::before {
+  content: attr(data-note);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+#instrument-keys .sharp {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  width: 7.7%;
+  height: 58%;
+  z-index: 1;
+  background: linear-gradient(#14141a, #303039);
+  color: #cccbd2;
+  border: 1px solid #08080b;
+  box-shadow: inset 0 -4px 0 #101015, 0 3px 4px #08080b55;
+}
+
+#instrument-keys button.sounding {
+  background: var(--key-color);
+  color: #121216;
+  box-shadow: 0 0 14px var(--key-color), inset 0 -2px 0 #0004;
+}
+
+.instrument-footer {
+  margin: 5px 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#playing-pitches {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+@container (max-width: 440px) {
+  #instrument-sounds .seg, .instrument-tools .chip {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  #instrument-toggle { font-size: 12px; gap: 5px; }
+  .instrument-tools { gap: 5px; }
+  #instrument-chord { padding-left: 5px; }
+  .octave button { width: 24px; }
+  #instrument-keys .sharp { height: 51%; }
+}
+
+@container (max-width: 365px) {
+  #instrument-midi { order: 1; }
+  .instrument-tools { justify-content: space-between; }
+  #part-record { margin-left: 0; }
+  #instrument-toggle::after { display: none; }
+}
+
+@media (max-width: 759px) {
+  .instruments { margin: 6px 6px 0; padding: 6px; }
 }

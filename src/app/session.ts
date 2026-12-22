@@ -44,7 +44,8 @@ import { History } from '../project/history';
 import type { PitchFrame } from '../audio/pitch-tracker';
 import { SampleBuffer } from '../audio/sample-buffer';
 import { TunedRenderer } from '../audio/tuned-renderer';
-import { encodeWavChannels } from '../audio/wav';
+import { encodeWav, encodeWavChannels } from '../audio/wav';
+import { BANK_RATE, INSTRUMENTS, renderPart, type Instrument, type InstrumentNote } from '../dsp/instruments';
 import { encodeAudio } from '../audio/encode';
 import { packSong, prepareImport, unpackSong, SONG_FILE_EXT } from '../project/package';
 import {
@@ -899,7 +900,7 @@ export class Session {
     const track = project?.tracks.find((t) => t.id === trackId);
     if (!project || !track) return;
     const fx = withPreset(id);
-    const tuning = FX_PRESETS[id].robot ? { ...track.tuning, enabled: true, retuneMs: 0 } : track.tuning;
+    const tuning = FX_PRESETS[id].robot ? { ...track.tuning, enabled: true, retuneMs: 0, strength: 1 } : track.tuning;
     this.mutateProject(project.id, (p) => updateTrackModel(p, trackId, { fx, tuning }));
     this.player.setTrackFx(trackId, fx);
     if (tuning !== track.tuning && this.store.get().selectedTrackId === trackId) this.selectTrack(trackId); // reload inspector
@@ -927,7 +928,7 @@ export class Session {
     const updated = openProject(this.store.get())!;
     for (const t of updated.tracks) {
       if (t.kind === 'vocal') this.updateTrackVoice(t.id);
-      else this.player.setShift(t.id, semitones);
+      else this.player.setShift(t.id, trackSemitones(t, updated));
     }
     this.refreshSongView();
   }
@@ -957,17 +958,21 @@ export class Session {
     this.syncKeys();
   }
 
-  private async startMidi(): Promise<void> {
+  async startMidi(): Promise<void> {
     if (!MidiInput.supported) return this.store.set({ midi: { devices: [], status: 'unsupported' } });
     const ok = await this.midi.start();
     if (!ok) this.store.set({ midi: { devices: [], status: 'denied' } });
   }
+
+  /** The instrument dock can also play the roll and a connected MIDI keyboard. */
+  onInstrumentKey: ((midi: number, down: boolean, source: 'screen' | 'midi') => void) | null = null;
 
   /**
    * A key pressed or released: on the roll's keyboard (`screen`; with latch a press toggles it) or a
    * MIDI keyboard (held while down, or until the sustain pedal comes up).
    */
   keyPress(midi: number, down: boolean, source: 'screen' | 'midi'): void {
+    this.onInstrumentKey?.(midi, down, source);
     if (!this.store.get().keys.on) return;
     if (source === 'screen' && this.store.get().keys.latch) {
       if (!down) return;
@@ -1003,7 +1008,7 @@ export class Session {
     const prev = this.store.get().heldKeys;
     if (held.length !== prev.length || held.some((n, i) => n !== prev[i])) this.store.set({ heldKeys: held });
     this.input.setKeys(keys.on ? held : null, keys.voicing, tuning.harmonyMix);
-    this.roll.setKeysPlayable(keys.on);
+    this.roll.setKeysPlayable(keys.on || !!this.onInstrumentKey);
     this.roll.setHeldKeys(held);
     // Live: the line's harmony follows the held keys.
     if (this.isLive) this.roll.setKeyHarmony(keys.on ? { voicing: keys.voicing, held } : null);
@@ -1389,6 +1394,40 @@ export class Session {
 
   // --- instrumentals --------------------------------------------------------------------------
 
+  /** Keep played parts separate from the imported beat. A standalone take becomes the first vocal. */
+  async saveInstrumentPart(sound: Instrument, notes: InstrumentNote[], offset: number, keyShift: number): Promise<void> {
+    if (!notes.length) return;
+    const state = this.store.get();
+    const name = INSTRUMENTS[sound].name;
+    const data = encodeWav(renderPart(sound, notes), BANK_RATE);
+    const asset: Asset = { id: newId(), name, type: 'audio/wav', createdAt: Date.now(), data };
+    const db = await this.getDb();
+    const buffer = await this.player.decode(data);
+    await db.putAsset(asset);
+    this.assets.set(asset.id, buffer);
+    if (!state.projectId) {
+      const take = state.recordings.find((r) => r.id === state.openId);
+      const project = createProject(take?.name ?? nextProjectName(state.projects));
+      if (take) project.tracks.push(createVocalTrack(take, state.tuning, state.cleanup, []));
+      await db.putProjects([project]);
+      this.store.set((s) => ({ projects: [project, ...s.projects] }));
+      await this.openProjectNow(project.id);
+    }
+    const project = openProject(this.store.get())!;
+    const track: Track = {
+      ...createInstrumentalTrack(asset),
+      part: { sound, notes },
+      hue: INSTRUMENTS[sound].hue,
+      gainDb: 0,
+      offset,
+      pitch: -keyShift,
+    };
+    this.mutateProject(project.id, (p) => addTrack(p, track));
+    this.player.pause();
+    this.rebuildMix();
+    this.player.seek(offset);
+  }
+
   /**
    * Imports an audio file as the song's instrumental. With no song open (or `newSong`), a new song
    * named after the file is created. The original file is stored; key and tempo are detected in the
@@ -1740,7 +1779,7 @@ export class Session {
             samples: EMPTY,
             sampleRate: buffer.sampleRate,
             buffer,
-            shift: project.keyShift,
+            shift: trackSemitones(t, project),
             gain: effectiveGain(t, project.tracks),
             pan: t.pan,
             offset: t.offset,

@@ -52,6 +52,9 @@ describe('processing helpers', () => {
   it('builds tune settings only when enabled, with harmony when chosen', () => {
     expect(tuneSettingsOf(tuning({ enabled: false }))).toBeNull();
     expect(tuneSettingsOf(tuning())).toEqual({ scale: { root: 0, type: 'chromatic' }, retuneMs: 50 });
+    expect(tuneSettingsOf(tuning({ strength: 0 }))?.strength).toBe(0);
+    expect(tuneSettingsOf(tuning({ strength: 0.55 }))?.strength).toBe(0.55);
+    expect(tuneSettingsOf(tuning({ strength: undefined }))).toEqual(tuneSettingsOf(tuning()));
     expect(tuneSettingsOf(tuning({ harmony: ['thirdUp'], harmonyMix: 0.5 }))?.harmony).toEqual({ voices: ['thirdUp'], mix: 0.5 });
   });
 

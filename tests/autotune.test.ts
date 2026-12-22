@@ -49,6 +49,21 @@ describe('scales', () => {
 });
 
 describe('PitchCorrector', () => {
+  it('scales the retuned shift without moving scale targets or filling unvoiced gaps', () => {
+    const input = frames(0.5, (t) => t === 0.2 ? null : 60.8 + t * 3);
+    const settings = { scale: C_MAJOR, retuneMs: 90 };
+    const full = correctTrack(input, settings);
+    const partial = correctTrack(input, { ...settings, strength: 0.35 });
+    const dry = correctTrack(input, { ...settings, strength: 0 });
+    expect(dry.map((c) => c.corrected)).toEqual(input.map((f) => f.midi));
+    partial.forEach((c, i) => {
+      const raw = input[i].midi;
+      expect(c.target).toBe(full[i].target);
+      if (raw === null) expect(c.corrected).toBeNull();
+      else expect(c.corrected).toBeCloseTo(raw + 0.35 * (full[i].corrected! - raw), 8);
+    });
+  });
+
   it('snaps exactly onto the note at 0 ms (staircase)', () => {
     const glide = frames(1, (t) => 48 + t * 4); // slides C3 -> E3
     const out = correctTrack(glide, { scale: CHROMATIC, retuneMs: 0 });

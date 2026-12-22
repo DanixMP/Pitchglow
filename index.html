@@ -119,6 +119,37 @@
           <p id="caption" class="caption" aria-live="polite"></p>
         </section>
 
+        <section id="instruments" class="instruments" aria-label="Instruments">
+          <div class="instrument-head">
+            <button id="instrument-toggle" type="button" aria-expanded="false" aria-controls="instrument-body">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 2v12h3.5v-5H5V6Zm5 0v7H7.5v5h4v-5h-1V6Zm5.5 0v7h-1v5h4v-5H16V6ZM19 6v7h-1.5v5H21V6Z"/></svg>
+              Instruments
+            </button>
+            <div id="instrument-sounds" class="segmented" role="group" aria-label="Sound"></div>
+          </div>
+          <div id="instrument-body" hidden>
+            <div class="instrument-tools">
+              <div class="octave">
+                <button id="octave-down" type="button" aria-label="Lower octave">−</button>
+                <span id="octave-label"></span>
+                <button id="octave-up" type="button" aria-label="Higher octave">+</button>
+              </div>
+              <select class="select select-small" id="instrument-chord" aria-label="Play notes or chords">
+                <option value="single">Single note</option>
+                <option value="major">Major chord</option>
+                <option value="minor">Minor chord</option>
+              </select>
+              <button class="chip" id="instrument-midi" type="button" title="Connect a MIDI keyboard">MIDI</button>
+              <button id="part-record" class="chip" type="button">Record part</button>
+            </div>
+            <div id="instrument-keys" role="group" aria-label="Playable keyboard"></div>
+            <div class="instrument-footer">
+              <span id="part-hint" role="status"></span>
+              <span id="playing-pitches"></span>
+            </div>
+          </div>
+        </section>
+
         <section id="transport" class="transport" hidden>
           <div class="transport-row">
             <button id="play" class="icon-btn icon-btn-lg" type="button" aria-label="Play">
@@ -295,6 +326,7 @@
               <span class="switch-track" aria-hidden="true"></span>
               <span class="switch-label">Auto-tune</span>
             </label>
+            <div id="tune-presets" class="harmony-voices" role="group" aria-label="Auto-tune presets"></div>
             <div class="field-row">
               <div class="field">
                 <label class="field-label" for="tune-key">Key</label>
@@ -311,6 +343,11 @@
                 <span class="field-label">Retune speed</span>
                 <span id="retune-value" class="retune-value">50 ms</span>
               </div>
+            </div>
+            <div class="slider-field" title="How far the voice moves toward the target note">
+              <label class="field-label" for="tune-strength">Strength</label>
+              <input id="tune-strength" type="range" min="0" max="100" value="100" data-detents="0,50,100" data-default="100" data-fill="start" />
+              <span id="tune-strength-value" class="slider-value">100%</span>
             </div>
           </div>
         </details>
@@ -554,7 +591,9 @@
           <h3>Seeing your pitch</h3>
           <p>The pitch detector (YIN) compares the sound with a slightly delayed copy of itself. The delay where they match best is the length of one wave: 11.4 ms is a lower note than 7.8 ms. Each lane on the roll is one key of a piano, so the line shows the note you sing.</p>
           <h3>Auto-tune</h3>
-          <p>For every moment, auto-tune picks the nearest note in your scale and adds a correction to your pitch. The retune speed decides how fast that correction moves: at 0 ms it jumps (the robot sound), slower settings glide and let vibrato through.</p>
+          <p>Auto-tune picks the nearest note in your scale. Strength sets how far your pitch moves toward it. Retune speed controls the glide. Try Hard for an instant jump or Natural for a gentle pull that keeps more vibrato.</p>
+          <h3>Playing instruments</h3>
+          <p>Choose Piano, Guitar or Bass below the roll. Use the letters shown on the keys, touch the keyboard or connect a MIDI device. Record part starts on your first note. Save part adds a new audio track to the song. Collapse Instruments to use the A and T shortcuts again.</p>
           <h3>Changing the pitch without chipmunks</h3>
           <p>TD-PSOLA cuts the voice into one-wave grains and plays them closer together (higher) or further apart (lower). The grains themselves aren't stretched, so your vowels keep their colour. Harmonies, voice characters and note edits all work this way.</p>
           <h3>Real time</h3>

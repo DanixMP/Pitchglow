@@ -13,6 +13,8 @@ export interface TuneSettings {
   scale: Scale;
   /** Roughly the time to reach the target note, 0-400 ms (Goal.mp4, 0:50 "Retune speed"). */
   retuneMs: number;
+  /** Fraction of the smoothed pitch shift to apply. Older tracks use full correction. */
+  strength?: number;
   /** Extra semitones the voice must move past the halfway point before switching notes. */
   hysteresis?: number;
   /** Harmony voices layered on the tuned lead (see harmony.ts). */
@@ -58,7 +60,7 @@ export class PitchCorrector {
     const alpha = tau <= 0 ? 1 : 1 - Math.exp(-dt / tau);
     this.shift += (target - frame.midi - this.shift) * alpha;
     this.target = target;
-    return { target, corrected: frame.midi + this.shift };
+    return { target, corrected: frame.midi + this.shift * (this.settings.strength ?? 1) };
   }
 
   private chooseTarget(midi: number): number {
